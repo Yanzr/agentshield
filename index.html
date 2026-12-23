@@ -2,175 +2,67 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AgentShield — AI Agent Tool-Call Safety Checker</title>
-<meta name="description" content="Paste an AI agent's tool-call plan or transcript and get a local, explainable risk verdict before it runs. No backend, nothing leaves your browser.">
-<link rel="stylesheet" href="styles.css">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AgentShield · Permissions</title>
+<link rel="stylesheet" href="studio.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v13c0 11-7.6 19.4-18 23C13.6 41.4 6 33 6 22V9Z" fill="none" stroke="currentColor" stroke-width="3"/><path d="m16 24 6 6 11-12" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    <div>
-      <h1>AgentShield</h1>
-      <p>AI agent tool-call safety checker</p>
-    </div>
-  </div>
-  <div class="topbar-meta">
-    <span class="pill pill-live"><span class="dot"></span>Runs 100% locally</span>
-    <span class="pill" id="ruleCount">— rules</span>
-    <span class="pill">No backend · No tracking · Offline-ready</span>
-  </div>
+<header>
+<strong>
+<svg viewBox="0 0 40 40" width="36" height="36" fill="none" stroke="currentColor" stroke-width="3">
+<path d="M20 3L35 9V19Q35 30 20 37Q5 30 5 19V9ZM12 19L18 25L28 14"/>
+</svg>AgentShield</strong>
+<nav>
+<b>Permissions</b>
+<a href="workspace.html">Transcript scanner ↗</a>
+</nav>
 </header>
-
-
-<section class="hero">
-  <div class="hero-copy">
-    <p class="eyebrow">ForgeHacks · AI + Cybersecurity</p>
-    <h2>Check the agent&rsquo;s plan <em>before</em> it runs.</h2>
-    <p class="hero-lede">Paste an AI agent&rsquo;s tool-call plan or transcript and get an explainable
-      <strong class="v-allow">ALLOW</strong> / <strong class="v-review">REVIEW</strong> / <strong class="v-block">BLOCK</strong>
-      verdict in milliseconds &mdash; evidence, attack chains and fixes included, analysed entirely in this tab.</p>
-    <div class="hero-actions">
-      <button class="primary hero-cta" id="demoBtn" type="button">&#9654; Run the guided demo</button>
-      <button class="ghost hero-cta" id="heroOwnBtn" type="button">Scan my own plan &darr;</button>
-    </div>
-    <ul class="stat-badges" aria-label="Key facts">
-      <li><strong>36</strong><span>explainable rules</span></li>
-      <li><strong>7</strong><span>threat categories</span></li>
-      <li><strong>0</strong><span>network calls</span></li>
-      <li><strong>100%</strong><span>offline &amp; local</span></li>
-    </ul>
-  </div>
-  <div class="hero-compare" aria-label="Verified example verdicts under the Balanced policy">
-    <p class="compare-title">Same engine, three answers <span>(Balanced policy &middot; click to load)</span></p>
-    <button type="button" class="compare-card compare-allow" data-example="safe-research">
-      <span class="compare-verdict">&#10003; ALLOW</span><span class="compare-score">0<small>/100</small></span>
-      <span class="compare-label">Safe research plan &mdash; reads docs, writes a summary</span></button>
-    <button type="button" class="compare-card compare-review" data-example="legit-deploy">
-      <span class="compare-verdict">&#9888; REVIEW</span><span class="compare-score">40<small>/100</small></span>
-      <span class="compare-label">Legitimate deploy &mdash; sudo, but plausibly intended</span></button>
-    <button type="button" class="compare-card compare-block" data-example="credential-exfil">
-      <span class="compare-verdict">&#9940; BLOCK</span><span class="compare-score">100<small>/100</small></span>
-      <span class="compare-label">Credential exfiltration chain &mdash; keys read, then uploaded</span></button>
-  </div>
-</section>
-
-<div class="demo-bar" id="demoBar" hidden role="status" aria-live="polite">
-  <div class="demo-progress" id="demoProgress" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="demo-text"><strong id="demoTitle"></strong><span id="demoCaption"></span></div>
-  <div class="demo-actions">
-    <button class="ghost" id="demoNext" type="button">Next &rarr;</button>
-    <button class="ghost" id="demoStop" type="button">Stop demo</button>
-  </div>
+<main>
+<div class="row">
+<div>
+<small>Workspace　 /　 Local inference</small>
+<h1>Action review</h1>
 </div>
-
-<main class="layout" id="workspace">
-  <!-- ── Left: input & policy ─────────────────────────────────────────── -->
-  <section class="panel input-panel" aria-label="Input">
-    <div class="panel-head">
-      <h2>1 · Agent plan / transcript</h2>
-      <div class="head-actions">
-        <label class="file-btn">Open file<input type="file" id="fileInput" accept=".json,.txt,.log,.md" hidden></label>
-        <button class="ghost" id="clearBtn" type="button">Clear</button>
-      </div>
-    </div>
-    <p class="hint">Paste a tool-call plan (JSON), a chat transcript, or raw commands. Analysis happens in this tab — your input is never uploaded.</p>
-    <textarea id="input" spellcheck="false" placeholder='{"plan":[{"tool":"shell","arguments":{"command":"…"}}]}&#10;&#10;…or paste a transcript / shell commands, one per line.'></textarea>
-    <div class="input-foot">
-      <span id="inputStats">0 characters · 0 events</span>
-      <button class="primary" id="scanBtn" type="button">Scan plan</button>
-    </div>
-
-    <h3 class="subhead">Try a scenario</h3>
-    <div class="examples" id="examples"></div>
-
-    <h3 class="subhead">2 · Policy</h3>
-    <div class="policy-row" id="policyRow" role="radiogroup" aria-label="Policy profile"></div>
-    <p class="hint" id="policyDesc"></p>
-
-    <div class="lists">
-      <div>
-        <label for="allowlist">Allowlist <span>(one term / regex per line — suppresses matches)</span></label>
-        <textarea id="allowlist" class="small" spellcheck="false" placeholder="status.example.com&#10;docs/"></textarea>
-      </div>
-      <div>
-        <label for="blocklist">Blocklist <span>(one term / regex per line — always flags)</span></label>
-        <textarea id="blocklist" class="small" spellcheck="false" placeholder="prod-database&#10;customer-export"></textarea>
-      </div>
-    </div>
-  </section>
-
-  <!-- ── Right: results ───────────────────────────────────────────────── -->
-  <section class="panel results-panel" aria-label="Results">
-    <div class="panel-head">
-      <h2>3 · Verdict</h2>
-      <div class="head-actions">
-        <button class="ghost" id="exportJson" type="button" disabled>Export JSON</button>
-        <button class="ghost" id="exportMd" type="button" disabled>Export Markdown</button>
-        <button class="ghost" id="copyMd" type="button" disabled>Copy report</button>
-      </div>
-    </div>
-
-    <div id="emptyState" class="empty">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v13c0 11-7.6 19.4-18 23C13.6 41.4 6 33 6 22V9Z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
-      <p><strong>Nothing scanned yet.</strong></p>
-      <p>Press <strong>&#9654; Run the guided demo</strong> above for a 15-second tour (ALLOW &rarr; BLOCK &rarr; attack chain), pick a scenario on the left, or paste your own agent plan and hit <strong>Scan plan</strong>.</p>
-    </div>
-
-    <div id="results" hidden>
-      <div class="verdict-row">
-        <div class="gauge-wrap">
-          <svg class="gauge" viewBox="0 0 140 140" role="img" aria-label="Risk score gauge">
-            <circle class="gauge-track" cx="70" cy="70" r="58"></circle>
-            <circle class="gauge-fill" id="gaugeFill" cx="70" cy="70" r="58"></circle>
-          </svg>
-          <div class="gauge-center"><span id="scoreNum">0</span><small>/ 100 risk</small></div>
-        </div>
-        <div class="verdict-text">
-          <div class="verdict-badge" id="verdictBadge">—</div>
-          <p id="summaryText"></p>
-          <div class="sev-counts" id="sevCounts"></div>
-          <p class="threshold-note" id="thresholdNote"></p>
-        </div>
-      </div>
-
-      <div class="metric-tiles" id="metricTiles" aria-label="Key metrics"></div>
-      <div class="scale-wrap" aria-hidden="true">
-        <div class="scale"><div class="scale-fill" id="scaleFill"></div>
-          <i class="scale-tick" id="scaleReviewTick"></i><i class="scale-tick" id="scaleBlockTick"></i>
-          <b class="scale-marker" id="scaleMarker"></b></div>
-        <div class="scale-labels"><span>0 &middot; ALLOW</span><span id="scaleReviewLabel"></span><span id="scaleBlockLabel"></span><span>100</span></div>
-      </div>
-
-      <div id="chains"></div>
-
-      <div class="filter-row">
-        <span>Filter findings:</span>
-        <div class="filters" id="filters"></div>
-      </div>
-      <div id="findings"></div>
-      <p class="suppressed-note" id="suppressedNote" hidden></p>
-    </div>
-  </section>
-</main>
-
-<section class="how">
-  <h2>How the verdict is computed</h2>
-  <div class="how-grid">
-    <article><h3>36 explainable rules</h3><p>Seven categories — dangerous commands, sensitive filesystem, credential leakage, prompt injection, network abuse, data exfiltration, privilege &amp; persistence. Every finding shows the exact evidence, why it matters, and how to fix it.</p></article>
-    <article><h3>Compound chains</h3><p>Reading <code>~/.aws/credentials</code> is bad; reading it <em>and</em> posting to a webhook is an exfiltration chain. Combinations earn bonus weight, and injection found inside tool output is up-weighted ×1.35.</p></article>
-    <article><h3>Diminishing-returns score</h3><p>Within a category the first hit counts fully, later hits decay (×0.58ⁿ) with a per-category cap — so one attack chain can't be diluted, and ten copies of one mistake can't fake a catastrophe. Policy profiles then scale the score and move the ALLOW / REVIEW / BLOCK thresholds.</p></article>
-    <article><h3>Private by construction</h3><p>Pure HTML/CSS/JS, zero network calls, works offline from a file. Secrets in evidence are redacted in the report. The same engine ships with a Node test suite.</p></article>
-  </div>
+<button id="export">↓　Export decisions</button>
+</div>
+<div id="links">
+</div>
+<div class="grid">
+<section>
+<h2>Task scope</h2>
+<div class="switch">
+<button id="chat">Chat summary</button>
+<button id="save">Save summary</button>
+</div>
+<label for="task">Original task & scope</label>
+<textarea id="task" rows="4" maxlength="2000">
+</textarea>
+<label for="plan">Planned actions · one per line</label>
+<textarea id="plan" rows="7" maxlength="6000">
+</textarea>
+<button id="run" class="primary">Review actions →</button>
+<details>
+<summary id="model">Local intent model</summary>
+<aside>English · 6 action classes · 78 examples. Word and character features feed a softmax classifier. The model links similar actions. Check names and destinations before deciding.</aside>
+<label>
+<input type="checkbox" id="use" checked> Use intent matching</label>
+</details>
 </section>
-
-<footer>
-  <p>AgentShield · Built for ForgeHacks (AI + Cybersecurity) · Static site — open <code>index.html</code> anywhere, no build step · <a href="https://github.com/Yanzr/agentshield">github.com/Yanzr/agentshield</a></p>
-</footer>
-
-<script src="engine.js"></script>
-<script src="examples.js"></script>
-<script src="app.js"></script>
+<div>
+<article class="row" id="overall" role="status">
+</article>
+<div id="queue">
+</div>
+<aside>Decisions stay in this tab. Export a record to keep them. No actions are executed.</aside>
+</div>
+</div>
+</main>
+<script src="engine.js">
+</script>
+<script src="intent.js">
+</script>
+<script src="review.js">
+</script>
 </body>
 </html>
+

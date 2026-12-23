@@ -1,0 +1,9 @@
+{
+  "name": "agentshield",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "version": "2.0.0",
+  "description": "Compare proposed actions with the words of a task, review mismatches and keep a decision record."
+}

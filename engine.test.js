@@ -244,7 +244,7 @@ test('guided demo runs ALLOW -> BLOCK -> compound attack chain', () => {
 test('hero badge numbers are true: 36 rules, 7 categories', () => {
   assert.equal(RULES.length, 36);
   assert.equal(new Set(RULES.map((r) => r.category)).size, 7);
-  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  const html = fs.readFileSync(path.join(__dirname, 'workspace.html'), 'utf8');
   assert.match(html, /<strong>36<\/strong><span>explainable rules<\/span>/);
   assert.match(html, /<strong>7<\/strong><span>threat categories<\/span>/);
   assert.match(html, /<strong>0<\/strong><span>network calls<\/span>/);
@@ -253,15 +253,15 @@ test('hero badge numbers are true: 36 rules, 7 categories', () => {
 
 test('shipped page makes zero network calls (static audit)', () => {
   const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
-  for (const f of ['app.js', 'engine.js', 'examples.js']) {
+  for (const f of ['app.js', 'intent.js', 'review.js', 'engine.js', 'examples.js']) {
     assert.doesNotMatch(read(f), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f);
   }
-  const html = read('index.html');
+  const html = read('index.html')+read('workspace.html');
   // every loaded asset is a local file; no CDN scripts/styles/images
   for (const m of html.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"/g)) {
     assert.doesNotMatch(m[1], /^(?:https?:)?\/\//, `external asset: ${m[1]}`);
   }
-  assert.doesNotMatch(read('styles.css'), /url\(\s*['"]?https?:|@import/);
+  assert.doesNotMatch(read('styles.css')+read('studio.css'), /url\(\s*['"]?https?:|@import/);
 });
 
 test('policy comparison numbers quoted in the UI/docs are exact', () => {
