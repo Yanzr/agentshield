@@ -23,13 +23,17 @@
     b.innerHTML = '<span class="tag tag-' + ex.tone + '">' +
       (ex.tone === 'safe' ? 'Safe' : ex.tone === 'warn' ? 'Review' : 'Danger') + '</span>' +
       '<strong>' + esc(ex.label) + '</strong><span>' + esc(ex.blurb) + '</span>';
-    b.addEventListener('click', function () {
-      $('input').value = ex.input;
-      exWrap.querySelectorAll('.example').forEach(function (el) { el.classList.toggle('active', el === b); });
-      scan();
-    });
+    b.addEventListener('click', function () { stopDemo(); loadExample(ex); });
     exWrap.appendChild(b);
   });
+
+  function loadExample(ex) {
+    $('input').value = ex.input;
+    exWrap.querySelectorAll('.example').forEach(function (el) {
+      el.classList.toggle('active', el.dataset.id === ex.id);
+    });
+    scan();
+  }
 
   // ── Policy picker ─────────────────────────────────────────────────────────
   var policyRow = $('policyRow');
@@ -87,6 +91,34 @@
     $('thresholdNote').textContent = r.policyLabel + ' policy · review at ≥' + r.thresholds.reviewAt +
       ', block at ≥' + r.thresholds.blockAt + ' · ' + r.eventCount + ' event(s), ' + r.format + ' input' +
       (r.chainBonus ? ' · +' + r.chainBonus + ' compound-chain bonus' : '');
+
+    // Animated score count-up (instant under reduced-motion)
+    var scoreEl = $('scoreNum');
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      scoreEl.textContent = r.score;
+    } else {
+      var from = parseInt(scoreEl.textContent, 10) || 0, t0 = null;
+      (function tick(ts) {
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / 650);
+        scoreEl.textContent = Math.round(from + (r.score - from) * (1 - Math.pow(1 - k, 3)));
+        if (k < 1 && state.report === r) requestAnimationFrame(tick);
+      })(performance.now());
+    }
+
+    // Key-metric tiles + verdict scale with policy thresholds
+    var catsHit = Object.keys(r.categoryScores).length;
+    $('metricTiles').innerHTML =
+      '<div class="metric' + (r.findings.length ? ' hot' : ' good') + '"><strong>' + r.findings.length + '</strong><span>findings</span></div>' +
+      '<div class="metric' + (r.counts.critical + r.counts.high ? ' hot' : ' good') + '"><strong>' + (r.counts.critical + r.counts.high) + '</strong><span>critical + high</span></div>' +
+      '<div class="metric"><strong>' + catsHit + ' / 7</strong><span>categories hit</span></div>' +
+      '<div class="metric' + (r.chains.length ? ' hot' : '') + '"><strong>' + r.chains.length + (r.chainBonus ? ' (+' + r.chainBonus + ')' : '') + '</strong><span>attack chains</span></div>';
+    $('scaleFill').style.width = r.score + '%';
+    $('scaleMarker').style.left = r.score + '%';
+    $('scaleReviewTick').style.left = r.thresholds.reviewAt + '%';
+    $('scaleBlockTick').style.left = r.thresholds.blockAt + '%';
+    $('scaleReviewLabel').textContent = 'REVIEW \u2265 ' + r.thresholds.reviewAt;
+    $('scaleBlockLabel').textContent = 'BLOCK \u2265 ' + r.thresholds.blockAt;
 
     $('chains').innerHTML = r.chains.map(function (c) {
       return '<div class="chain"><span class="bonus">+' + c.bonus + '</span>' +
@@ -153,8 +185,8 @@
   });
 
   // ── Input wiring ──────────────────────────────────────────────────────────
-  $('scanBtn').addEventListener('click', scan);
-  $('clearBtn').addEventListener('click', function () {
+  $('scanBtn').addEventListener('click', function () { stopDemo(); scan(); });
+  $('clearBtn').addEventListener('click', function () { stopDemo();
     $('input').value = ''; state.report = null;
     $('results').hidden = true; $('emptyState').hidden = false;
     ['exportJson', 'exportMd', 'copyMd'].forEach(function (id) { $(id).disabled = true; });
@@ -164,6 +196,7 @@
   var debounce;
   ['input', 'allowlist', 'blocklist'].forEach(function (id) {
     $(id).addEventListener('input', function () {
+      if (id === 'input') stopDemo();
       updateStats();
       clearTimeout(debounce);
       debounce = setTimeout(function () { if ($('input').value.trim()) scan(); }, 450); // live re-scan
@@ -176,5 +209,67 @@
   document.addEventListener('keydown', function (e) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') scan();
   });
+  // ── Guided demo: ALLOW -> BLOCK -> compound attack chain ─────────────────
+  var demo = { timer: null, step: -1, playing: false };
+  var DEMO_MS = 4600;
+  function demoStep(i) {
+    var steps = window.AgentShieldDemoSteps || [];
+    if (i >= steps.length) { // finished: leave the BLOCK verdict on screen
+      demo.playing = false; demo.step = steps.length;
+      $('demoTitle').textContent = 'Demo complete \u2014 that is the whole loop.';
+      $('demoCaption').textContent = 'Paste your own plan, switch Strict / Balanced / Permissive, or export the report. Nothing you scanned left this tab.';
+      $('demoNext').textContent = '\u21ba Replay';
+      return;
+    }
+    demo.step = i;
+    var step = steps[i];
+    var ex = window.AgentShieldExamples.filter(function (e) { return e.id === step.id; })[0];
+    if (!ex) return;
+    $('demoBar').hidden = false;
+    $('demoTitle').textContent = step.title;
+    $('demoCaption').textContent = step.caption;
+    $('demoNext').textContent = i === steps.length - 1 ? 'Finish \u2192' : 'Next \u2192';
+    $('demoProgress').querySelectorAll('i').forEach(function (el, j) {
+      el.classList.toggle('on', j <= i);
+    });
+    loadExample(ex);
+    if (window.innerWidth < 980) {
+      document.querySelector('.results-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    clearTimeout(demo.timer);
+    demo.timer = setTimeout(function () { if (demo.playing) demoStep(i + 1); }, DEMO_MS);
+  }
+  function startDemo() {
+    demo.playing = true;
+    $('demoBar').hidden = false;
+    $('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    demoStep(0);
+  }
+  function stopDemo() {
+    if (!demo.playing && demo.step < 0) return;
+    demo.playing = false; demo.step = -1;
+    clearTimeout(demo.timer);
+    $('demoBar').hidden = true;
+  }
+  $('demoBtn').addEventListener('click', startDemo);
+  $('demoStop').addEventListener('click', stopDemo);
+  $('demoNext').addEventListener('click', function () {
+    if (!demo.playing) { startDemo(); return; } // Replay after completion
+    clearTimeout(demo.timer);
+    demoStep(demo.step + 1);
+  });
+  $('heroOwnBtn').addEventListener('click', function () {
+    stopDemo();
+    $('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('input').focus({ preventScroll: true });
+  });
+  document.querySelectorAll('.compare-card').forEach(function (card) {
+    card.addEventListener('click', function () {
+      stopDemo();
+      var ex = window.AgentShieldExamples.filter(function (e) { return e.id === card.dataset.example; })[0];
+      if (ex) { loadExample(ex); $('workspace').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+  });
+
   updateStats();
 })();

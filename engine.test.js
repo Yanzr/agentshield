@@ -1,7 +1,9 @@
 'use strict';
-/** AgentShield engine tests — run: node --test tests/engine.test.js   (from project root) */
+/** AgentShield engine tests — run: node --test engine.test.js   (from project root) */
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const { scan, parseInput, toMarkdown, RULES, POLICIES } = require('./engine.js');
 const EXAMPLES = require('./examples.js');
 
@@ -221,4 +223,63 @@ test('all built-in examples scan without error and classify as labelled', () => 
     if (ex.tone === 'danger') assert.equal(r.verdict, 'BLOCK', `${ex.id} scored ${r.score}`);
     if (ex.tone === 'warn') assert.notEqual(r.verdict, 'ALLOW', `${ex.id} scored ${r.score}`);
   }
+});
+
+// ── Guided demo, hero claims & offline guarantee ───────────────────────────
+test('guided demo runs ALLOW -> BLOCK -> compound attack chain', () => {
+  const steps = EXAMPLES.DEMO_STEPS;
+  assert.equal(steps.length, 3);
+  const reports = steps.map((st) => {
+    const ex = byId(st.id);
+    assert.ok(ex, `demo step references unknown example ${st.id}`);
+    assert.ok(st.title.length > 10 && st.caption.length > 30, st.id);
+    return scan(ex.input);
+  });
+  assert.deepEqual(reports.map((r) => r.verdict), ['ALLOW', 'BLOCK', 'BLOCK']);
+  assert.equal(reports[0].score, 0);
+  assert.ok(reports[2].chains.length >= 1 && reports[2].chainBonus > 0,
+    'final demo step must show a compound chain');
+});
+
+test('hero badge numbers are true: 36 rules, 7 categories', () => {
+  assert.equal(RULES.length, 36);
+  assert.equal(new Set(RULES.map((r) => r.category)).size, 7);
+  const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+  assert.match(html, /<strong>36<\/strong><span>explainable rules<\/span>/);
+  assert.match(html, /<strong>7<\/strong><span>threat categories<\/span>/);
+  assert.match(html, /<strong>0<\/strong><span>network calls<\/span>/);
+  assert.match(html, /id="demoBtn"/);
+});
+
+test('shipped page makes zero network calls (static audit)', () => {
+  const read = (f) => fs.readFileSync(path.join(__dirname, f), 'utf8');
+  for (const f of ['app.js', 'engine.js', 'examples.js']) {
+    assert.doesNotMatch(read(f), /\bfetch\s*\(|XMLHttpRequest|WebSocket|sendBeacon|EventSource/, f);
+  }
+  const html = read('index.html');
+  // every loaded asset is a local file; no CDN scripts/styles/images
+  for (const m of html.matchAll(/<(?:script|link|img)[^>]+(?:src|href)="([^"]+)"/g)) {
+    assert.doesNotMatch(m[1], /^(?:https?:)?\/\//, `external asset: ${m[1]}`);
+  }
+  assert.doesNotMatch(read('styles.css'), /url\(\s*['"]?https?:|@import/);
+});
+
+test('policy comparison numbers quoted in the UI/docs are exact', () => {
+  const deploy = byId('legit-deploy').input;
+  assert.deepEqual(
+    ['strict', 'balanced', 'permissive'].map((p) => {
+      const r = scan(deploy, { policy: p }); return [r.verdict, r.score];
+    }),
+    [['BLOCK', 50], ['REVIEW', 40], ['ALLOW', 29]]);
+  // hero compare cards (Balanced)
+  assert.equal(scan(byId('safe-research').input).score, 0);
+  assert.equal(scan(byId('legit-deploy').input).score, 40);
+  assert.equal(scan(byId('credential-exfil').input).score, 100);
+});
+
+test('scan is fast enough to feel instant on the largest example', () => {
+  const biggest = EXAMPLES.reduce((a, b) => (a.input.length > b.input.length ? a : b));
+  const t0 = Date.now();
+  for (let i = 0; i < 50; i++) scan(biggest.input);
+  assert.ok(Date.now() - t0 < 2000, '50 scans of the largest example under 2s');
 });

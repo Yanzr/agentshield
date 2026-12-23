@@ -4,6 +4,11 @@
 **Track:** AI + Cybersecurity
 **Tagline:** A pre-flight safety check for AI agents: paste a tool-call plan, get an explainable ALLOW / REVIEW / BLOCK verdict — analysed 100% locally, before anything runs.
 
+**Links**
+- **GitHub:** https://github.com/Yanzr/agentshield
+- **Demo video:** YOUTUBE_LINK_TBD
+- **Try it:** open `index.html` from the repo — no install, no build, no account. Press **▶ Run the guided demo** for the 15-second tour.
+
 ---
 
 ## Inspiration
@@ -14,9 +19,11 @@ As a control-engineering master's student, I think in feedback loops and safety 
 
 ## What it does
 
+The first screen says it in one line — *“Check the agent's plan before it runs”* — with the three verdicts side by side (ALLOW 0 · REVIEW 40 · BLOCK 100, Balanced policy) and the numbers that matter: **36 rules · 7 categories · 0 network calls · 100% offline**. One click on **▶ Run the guided demo** plays the whole story automatically: safe plan → ALLOW, destructive shell plan → BLOCK, credential-exfiltration chain → BLOCK with its compound-chain bonus, captioned step by step.
+
 Paste an agent's tool-call plan (JSON), a chat transcript, or raw shell commands — or click one of 7 built-in scenarios — and AgentShield returns:
 
-- **A 0–100 risk score, letter grade, and ALLOW / REVIEW / BLOCK verdict**, with an animated gauge.
+- **A 0–100 risk score, letter grade, and ALLOW / REVIEW / BLOCK verdict**, with an animated gauge, key-metric tiles (findings, critical+high, categories hit, attack chains), and a verdict scale showing the score against the policy's REVIEW/BLOCK thresholds.
 - **Per-finding explanations**: 36 rules across 7 categories (dangerous commands, sensitive filesystem, credential leakage, prompt injection, network abuse, data exfiltration, privilege & persistence). Each finding shows rule ID, severity, weight, the exact evidence snippet (secrets redacted), where it occurred (tool/role/location), why it matters, and a concrete fix.
 - **Compound attack-chain detection**: credential access + outbound channel, injection + dangerous action, secret + exfiltration mechanism, cloud-metadata SSRF + internal probing, privilege escalation + shell. Injection found inside *tool output* — untrusted data steering the agent — is up-weighted ×1.35.
 - **Policy profiles** (Strict / Balanced / Permissive) that scale the score and move verdict thresholds, plus custom **allowlist/blocklist** (terms or regexes) for organisation-specific policy.
@@ -36,7 +43,7 @@ The core is a deliberately UI-free **rule engine** (`engine.js`, ~420 lines) tha
 3. **Scoring** — severity weights (critical 40 / high 25 / medium 13 / low 6), diminishing returns within a category (×0.58ⁿ, capped at 72) so one chain can't be diluted and ten copies of one mistake can't fake a catastrophe, compound-chain bonuses (+10…+16), then a policy multiplier (×1.25 / ×1.0 / ×0.72) and policy thresholds.
 4. **Reporting** — structured report object rendered by a thin UI layer (`app.js`), with Markdown/JSON export generated from the same object the tests assert on.
 
-The engine ships with **24 automated tests** (Node's built-in runner, `node --test engine.test.js` — 24 pass, 0 fail) covering parsing, every rule category, secret redaction, score monotonicity, diminishing returns, chain bonuses, policy ordering, allow/blocklists, and export integrity.
+The engine ships with **29 automated tests** (Node's built-in runner, `node --test engine.test.js` — 29 pass, 0 fail) covering parsing, every rule category, secret redaction, score monotonicity, diminishing returns, chain bonuses, policy ordering, allow/blocklists, export integrity, the guided-demo sequence, the exact scores quoted in the UI, and a static audit proving the shipped page makes zero network calls and loads no external assets.
 
 ## Challenges we ran into
 
@@ -49,8 +56,9 @@ The engine ships with **24 automated tests** (Node's built-in runner, `node --te
 
 - A **real, tested rule engine with a principled scoring model**, not a keyword highlighter: chains, context weighting, diminishing returns, and policy profiles all interact, and every number in the UI can be traced to a rule.
 - **Privacy by architecture**: zero network calls, offline-capable, secrets redacted — you can scan the exact transcript you're afraid to upload anywhere.
+- A **guided demo that tells the story in 15 seconds** (ALLOW → BLOCK → attack chain) and a hero that puts the three verdicts side by side — judges see the point before they touch anything.
 - The **three-verdicts-one-plan** policy demo (Strict BLOCK / Balanced REVIEW / Permissive ALLOW on a legitimate deploy) makes the security/usability trade-off tangible in one click.
-- 24/24 tests passing against the *same* engine file the browser loads — no test-only reimplementation.
+- 29/29 tests passing against the *same* engine file the browser loads — no test-only reimplementation.
 
 ## What we learned
 
@@ -77,4 +85,4 @@ Open `index.html` in a browser — that's it. Or `python3 -m http.server 8000` i
 
 ## AI-use disclosure
 
-AgentShield was developed with the assistance of an AI coding assistant (Muse), used for code generation, rule/scoring design iteration, test authoring, and drafting this submission text and the demo script. The project concept, security model, calibration targets, and final review decisions were directed by the human author; all code was executed and verified locally (24/24 automated tests passing) before submission. No AI model is used at runtime — the shipped application is deterministic, dependency-free JavaScript that makes no network calls. All secrets, tokens, and hostnames in the built-in examples are fabricated samples (e.g. AWS's documented example key format), not real credentials.
+AgentShield was developed with the assistance of an AI coding assistant (Muse), used for code generation, rule/scoring design iteration, test authoring, and drafting this submission text and the demo script. The project concept, security model, calibration targets, and final review decisions were directed by the human author; all code was executed and verified locally (29/29 automated tests passing) before submission. The demo video and thumbnail were rendered programmatically (Python PIL + ffmpeg) from real engine output on the built-in examples — captioned, no voice synthesis, no screen recording. No AI model is used at runtime — the shipped application is deterministic, dependency-free JavaScript that makes no network calls. All secrets, tokens, and hostnames in the built-in examples are fabricated samples (e.g. AWS's documented example key format), not real credentials.

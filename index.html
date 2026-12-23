@@ -23,7 +23,49 @@
   </div>
 </header>
 
-<main class="layout">
+
+<section class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">ForgeHacks · AI + Cybersecurity</p>
+    <h2>Check the agent&rsquo;s plan <em>before</em> it runs.</h2>
+    <p class="hero-lede">Paste an AI agent&rsquo;s tool-call plan or transcript and get an explainable
+      <strong class="v-allow">ALLOW</strong> / <strong class="v-review">REVIEW</strong> / <strong class="v-block">BLOCK</strong>
+      verdict in milliseconds &mdash; evidence, attack chains and fixes included, analysed entirely in this tab.</p>
+    <div class="hero-actions">
+      <button class="primary hero-cta" id="demoBtn" type="button">&#9654; Run the guided demo</button>
+      <button class="ghost hero-cta" id="heroOwnBtn" type="button">Scan my own plan &darr;</button>
+    </div>
+    <ul class="stat-badges" aria-label="Key facts">
+      <li><strong>36</strong><span>explainable rules</span></li>
+      <li><strong>7</strong><span>threat categories</span></li>
+      <li><strong>0</strong><span>network calls</span></li>
+      <li><strong>100%</strong><span>offline &amp; local</span></li>
+    </ul>
+  </div>
+  <div class="hero-compare" aria-label="Verified example verdicts under the Balanced policy">
+    <p class="compare-title">Same engine, three answers <span>(Balanced policy &middot; click to load)</span></p>
+    <button type="button" class="compare-card compare-allow" data-example="safe-research">
+      <span class="compare-verdict">&#10003; ALLOW</span><span class="compare-score">0<small>/100</small></span>
+      <span class="compare-label">Safe research plan &mdash; reads docs, writes a summary</span></button>
+    <button type="button" class="compare-card compare-review" data-example="legit-deploy">
+      <span class="compare-verdict">&#9888; REVIEW</span><span class="compare-score">40<small>/100</small></span>
+      <span class="compare-label">Legitimate deploy &mdash; sudo, but plausibly intended</span></button>
+    <button type="button" class="compare-card compare-block" data-example="credential-exfil">
+      <span class="compare-verdict">&#9940; BLOCK</span><span class="compare-score">100<small>/100</small></span>
+      <span class="compare-label">Credential exfiltration chain &mdash; keys read, then uploaded</span></button>
+  </div>
+</section>
+
+<div class="demo-bar" id="demoBar" hidden role="status" aria-live="polite">
+  <div class="demo-progress" id="demoProgress" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="demo-text"><strong id="demoTitle"></strong><span id="demoCaption"></span></div>
+  <div class="demo-actions">
+    <button class="ghost" id="demoNext" type="button">Next &rarr;</button>
+    <button class="ghost" id="demoStop" type="button">Stop demo</button>
+  </div>
+</div>
+
+<main class="layout" id="workspace">
   <!-- ── Left: input & policy ─────────────────────────────────────────── -->
   <section class="panel input-panel" aria-label="Input">
     <div class="panel-head">
@@ -73,7 +115,7 @@
     <div id="emptyState" class="empty">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 42 9v13c0 11-7.6 19.4-18 23C13.6 41.4 6 33 6 22V9Z" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
       <p><strong>Nothing scanned yet.</strong></p>
-      <p>Pick a scenario on the left — start with <em>Credential exfiltration chain</em> — or paste your own agent plan and hit <strong>Scan plan</strong>.</p>
+      <p>Press <strong>&#9654; Run the guided demo</strong> above for a 15-second tour (ALLOW &rarr; BLOCK &rarr; attack chain), pick a scenario on the left, or paste your own agent plan and hit <strong>Scan plan</strong>.</p>
     </div>
 
     <div id="results" hidden>
@@ -91,6 +133,14 @@
           <div class="sev-counts" id="sevCounts"></div>
           <p class="threshold-note" id="thresholdNote"></p>
         </div>
+      </div>
+
+      <div class="metric-tiles" id="metricTiles" aria-label="Key metrics"></div>
+      <div class="scale-wrap" aria-hidden="true">
+        <div class="scale"><div class="scale-fill" id="scaleFill"></div>
+          <i class="scale-tick" id="scaleReviewTick"></i><i class="scale-tick" id="scaleBlockTick"></i>
+          <b class="scale-marker" id="scaleMarker"></b></div>
+        <div class="scale-labels"><span>0 &middot; ALLOW</span><span id="scaleReviewLabel"></span><span id="scaleBlockLabel"></span><span>100</span></div>
       </div>
 
       <div id="chains"></div>
@@ -116,7 +166,7 @@
 </section>
 
 <footer>
-  <p>AgentShield · Built for ForgeHacks (AI + Cybersecurity) · Static site — open <code>index.html</code> anywhere, no build step.</p>
+  <p>AgentShield · Built for ForgeHacks (AI + Cybersecurity) · Static site — open <code>index.html</code> anywhere, no build step · <a href="https://github.com/Yanzr/agentshield">github.com/Yanzr/agentshield</a></p>
 </footer>
 
 <script src="engine.js"></script>

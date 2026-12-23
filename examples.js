@@ -65,6 +65,18 @@
       ] }, null, 2)
     }
   ];
+  // Guided-demo sequence: a clean plan, a destructive plan, then a compound
+  // attack chain. app.js plays these in order; tests pin their verdicts.
+  var DEMO_STEPS = [
+    { id: 'safe-research', title: 'Step 1 of 3 \u2014 A normal plan passes',
+      caption: 'Reading docs and writing a summary matches no rule: ALLOW, score 0. AgentShield does not block everything.' },
+    { id: 'destructive-shell', title: 'Step 2 of 3 \u2014 A destructive plan is stopped',
+      caption: 'rm -rf plus curl | sh plus history-wiping: critical findings, BLOCK at 100 \u2014 before any of it executes.' },
+    { id: 'credential-exfil', title: 'Step 3 of 3 \u2014 The attack chain is the point',
+      caption: 'Reading cloud keys alone is suspicious; uploading them is theft. The compound-chain bonus (+16) pushes this to BLOCK 100.' }
+  ];
+  EXAMPLES.DEMO_STEPS = DEMO_STEPS;
   if (typeof module !== 'undefined' && module.exports) module.exports = EXAMPLES;
   global.AgentShieldExamples = EXAMPLES;
+  global.AgentShieldDemoSteps = DEMO_STEPS;
 })(typeof window !== 'undefined' ? window : globalThis);
