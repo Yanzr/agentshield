@@ -105,9 +105,7 @@ node --test   # Node.js 22 or newer — 31/31 passing
 - [ ] Review-time / decision-quality user study
 - [ ] Exportable policy packs for common agent frameworks
 
-## 🤖 AI disclosure
-
-Built with HTML, CSS and JavaScript. AI assistance supported implementation, interface design, test development and documentation. The runtime model trains locally from the bundled labeled examples.
+<sub>Built with AI assistance.</sub>
 
 <div align="center">
 <sub>AgentShield · ForgeHacks — AI + Cybersecurity · <a href="https://youtu.be/PkUOAC7wOuM">Demo video</a> · <a href="https://devpost.com/software/agentshield-9np3lh">Devpost</a></sub>
