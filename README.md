@@ -2,6 +2,8 @@
 
 Compare proposed actions with the words of a task, review mismatches and keep a decision record.
 
+**Demo video:** https://youtu.be/PkUOAC7wOuM · **Devpost:** https://devpost.com/software/agentshield-9np3lh
+
 ![Application view](thumbnail.png)
 
 ## Quick start
