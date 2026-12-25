@@ -7,7 +7,7 @@
 [![Demo video](https://img.shields.io/badge/▶_Demo_video-YouTube-red?style=for-the-badge&logo=youtube)](https://youtu.be/PkUOAC7wOuM)
 [![Devpost](https://img.shields.io/badge/Devpost-ForgeHacks_·_AI_%2B_Cybersecurity-003E54?style=for-the-badge&logo=devpost)](https://devpost.com/software/agentshield-9np3lh)
 
-[![Tests](https://img.shields.io/badge/tests-31%2F31_passing-brightgreen?style=flat-square)](#verification)
+[![Tests](https://img.shields.io/badge/tests-33%2F33_passing-brightgreen?style=flat-square)](#verification)
 [![Zero dependencies](https://img.shields.io/badge/dependencies-zero-blue?style=flat-square)](#quick-start)
 [![Zero network](https://img.shields.io/badge/network-zero_requests-orange?style=flat-square)](#how-it-works)
 [![Version](https://img.shields.io/badge/version-2.0.0-purple?style=flat-square)](#roadmap)
@@ -24,7 +24,7 @@
 | Feature | What it does |
 |---|---|
 | 🧩 **Scope matching** | Splits the task into clauses and quotes the exact words that authorize — or fail to authorize — each proposed action |
-| 🤖 **In-browser ML** | Six-class multinomial logistic regression (Read / Compose / Save / Edit / Share / Remove) trained locally from 78 labeled phrases |
+| 🤖 **In-browser ML** | Six-class multinomial logistic regression (Read / Compose / Save / Edit / Share / Remove) trained locally from 120 labeled phrases |
 | 📏 **Deterministic rules** | 36-rule / 7-category engine returns ALLOW / REVIEW / BLOCK; ML can never relax a rule verdict |
 | 🔀 **Task A/B contrast** | Same action list, different task wording — watch the evidence change when "chat only" becomes "save summary.md" |
 | ✅ **Per-item decisions** | Approve or reject each action and export an anonymous JSON decision record |
@@ -54,7 +54,7 @@ flowchart LR
     H --> I["📤 Decision record<br/>anonymous JSON"]
 ```
 
-`intent.js` trains a six-class multinomial logistic regression **in the browser**. The bundled 78 labeled English phrases produce weighted word and character-trigram features, normalized per sample; softmax training uses 35 deterministic passes of stochastic gradient descent. Scores below 0.48 are marked *unclear*. These scores rank action types — not permission or likelihood of harm. No external model, token or API is required, and the app makes **zero network requests**.
+`intent.js` trains a six-class multinomial logistic regression **in the browser**. The bundled 120 labeled English phrases produce weighted word and character-trigram features, normalized per sample; softmax training uses 35 deterministic passes of stochastic gradient descent. Scores below 0.48 are marked *unclear*. These scores rank action types — not permission or likelihood of harm. No external model, token or API is required, and the app makes **zero network requests**.
 
 ### Scope matching
 
@@ -83,18 +83,18 @@ No installation, no build step, no network:
 ├── engine.js                     # 36-rule / 7-category policy engine
 ├── examples.js                   # bundled scanner examples
 ├── app.js                        # transcript scanner interface
-└── *.test.js                     # Node test suite (31 tests, incl. zero-network audit)
+└── *.test.js                     # Node test suite (33 tests, incl. zero-network audit)
 ```
 
 ## ✅ Verification
 
 ```bash
-node --test   # Node.js 22 or newer — 31/31 passing
+node --test   # Node.js 22 or newer — 33/33 passing
 ```
 
 ## ⚠️ Honest limits
 
-- The intent model is **small by design**: 78 labeled English phrases, English only, shared vocabulary with the smoke test. It ranks action types, not permission or harm.
+- The intent model is **small by design**: 120 labeled English phrases, English only, shared vocabulary with the smoke test. It ranks action types, not permission or harm.
 - Approval here records intent in the interface only — it does not invoke or block real tools.
 - Rule coverage is finite (36 rules); novel attack phrasings can pass the scanner.
 
